@@ -101,7 +101,7 @@ dsh plugin --profile web add https://github.com/toddpan/dsh-onenat
 #### Headless Server CLI (`dsh-onenat-auth`)
 ```bash
 # Interactive device-code login (saves read-only key to ~/.dsh/dsh-onenat/store.json)
-dsh-onenat-auth login --url https://natpass.yikaihui.com
+dsh-onenat-auth login --server https://natpass.yikaihui.com
 
 # Check current connection / disconnect
 dsh-onenat-auth status
