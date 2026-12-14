@@ -23,8 +23,9 @@ No second chat UI, no copy-pasting tunnel ports, and no manual API key juggling:
 - **1-click oneNat Device Login** — click **Sign in with oneNat** in **Settings → oneNat** (or run `dsh-onenat-auth login` on headless servers) to confirm an 8-character code and automatically obtain a scoped read-only oneNat API key (`onk-...`).
 - **Native `@` mentions in DSH** — type `@` in the chat input to pick remote DSH sub-agents, oneNat tunnel resources (`dsh-web-service`, HTTP, SSH), or local SSH pool hosts; context is injected automatically in `agent/pre-step` with zero token overhead when unused.
 - **Drift-proof remote sub-agent dispatch** — bind sub-agents to stable oneNat IDs (`mappingId` / `appId`); `onenat_agent` resolves the live HTTPS/TCP entry on every call, streams SSE responses, and maintains persistent remote sessions for multi-turn follow-ups.
-- **Remote workspace & model inspection** — browse remote directories (`/fs/list`), pull live remote models/presets/skills, and configure sub-agents visually in Settings or via natural language (`onenat_manage`).
-- **Built-in oneNat client manager (optional)** — download SHA-256-verified oneNat tunnel client releases and supervise tunnel processes directly from Settings.
+- **Remote workspace & model inspection** — browse remote directories (`/fs/list`), pull live remote models/presets/skills, and configure sub-agents visually (including 1-click **Add as Sub-Agent** from any discovered DSH resource) or via natural language (`onenat_manage`).
+
+> Want to **publish** your local or server DSH instance to oneNat? Install **[dsh-web-service](https://github.com/toddpan/dsh-webapi)** on the target machine — it owns the oneNat tunnel client and device-code registration.
 
 ---
 
@@ -143,8 +144,6 @@ You can also add or manage sub-agents using natural language in chat (powered by
 | `onenatBaseUrl` | `https://natpass.yikaihui.com` | oneNat server URL (overridden by saved settings) |
 | `onenatApiKey` | `''` | Read-only oneNat API Key (`onk-...`) |
 | `autoRefreshMs` | `60000` | Resource directory refresh interval (ms) |
-| `engineRepo` | `toddpan/onenat` | GitHub repo for managed oneNat client binaries |
-| `engineAutoStart` | `true` | Auto-start installed local oneNat tunnel client on launch |
 
 ---
 
@@ -161,7 +160,6 @@ GET  /api/agents/:id/models|presets|preview
 DELETE /api/agents/:id/session
 GET|POST /api/ssh                      DELETE /api/ssh/:id
 POST /api/ssh/:id/test|exec
-GET  /api/engine/status|logs|job       POST /api/engine/install|start|stop|restart|configure
 ```
 
 ---
@@ -171,7 +169,6 @@ GET  /api/engine/status|logs|job       POST /api/engine/install|start|stop|resta
 - **Read-only oneNat scope**: 1-click device login requests `scope: "api_key"`, minting a strictly read-only `onk-...` token that cannot create, modify, or delete tunnels in oneNat.
 - **Self-fetch credential boundary**: For oneNat resources, prompts inject only the live entry and credential-fetch endpoint — never hardcoding plaintext credentials into prompts.
 - **Drift-proof binding**: Sub-agents store stable IDs and re-resolve live entries right before dispatch.
-- **Verified client binaries**: Managed oneNat client downloads are verified against SHA-256 `checksums.txt`, and tunnel configs are written with `0600` permissions.
 
 ---
 

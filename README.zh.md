@@ -23,8 +23,9 @@
 - **⚡ 一键登录 oneNat（设备码授权）**：在 **设置 → oneNat** 点击「一键登录 oneNat」（或在无桌面服务器上执行 `dsh-onenat-auth login`），浏览器确认 8 位设备码即可自动获取只读 `onk-...` API Key，无需手工创建和粘贴密钥。
 - **DSH 原生 `@` 提及**：在输入框敲 `@` 选择远程 DSH 子智能体、oneNat 隧道资源（`dsh-web-service` / HTTP / SSH）或本地 SSH 资源池；宿主在 `agent/pre-step` 自动注入实时上下文，未提及任何资源时零 token 开销。
 - **端口漂移免疫的子智能体派发**：子智能体绑定稳定 ID（`mappingId` / `appId`），每次派发前实时解析最新公网入口，SSE 流式回传结果，并保持多轮远端会话复用。
-- **远端目录与模型实时探测**：支持浏览远端文件目录（`/fs/list`）、拉取远端模型/预设/技能清单，也支持在聊天框用自然语言添加和管理子智能体（`onenat_manage` 工具）。
-- **内置 oneNat 客户端托管（可选）**：支持在设置页直接下载 SHA-256 校验的 oneNat 客户端并监管本地隧道进程。
+- **远端目录与模型实时探测**：支持浏览远端文件目录（`/fs/list`）、拉取远端模型/预设/技能清单，在资源列表中可一键「**＋ 设为子智能体**」，也支持在聊天框用自然语言管理子智能体（`onenat_manage` 工具）。
+
+> 如需把本机或服务器上的 DSH **发布到 oneNat 公网**，请在目标机器安装 **[dsh-web-service](https://github.com/toddpan/dsh-webapi)**（由它统一托管 oneNat 隧道客户端与设备码注册）。
 
 ---
 
@@ -143,8 +144,6 @@ dsh-onenat-auth logout
 | `onenatBaseUrl` | `https://natpass.yikaihui.com` | oneNat 服务地址（以设置页保存值为准） |
 | `onenatApiKey` | `''` | 只读 oneNat API Key（`onk-...`） |
 | `autoRefreshMs` | `60000` | 资源目录自动刷新间隔（毫秒） |
-| `engineRepo` | `toddpan/onenat` | 本地托管 oneNat 客户端的 GitHub 发行仓库 |
-| `engineAutoStart` | `true` | 启动时自动拉起已安装的本地 oneNat 客户端 |
 
 ---
 
@@ -161,7 +160,6 @@ GET  /api/agents/:id/models|presets|preview
 DELETE /api/agents/:id/session
 GET|POST /api/ssh                      DELETE /api/ssh/:id
 POST /api/ssh/:id/test|exec
-GET  /api/engine/status|logs|job       POST /api/engine/install|start|stop|restart|configure
 ```
 
 ---
@@ -171,7 +169,6 @@ GET  /api/engine/status|logs|job       POST /api/engine/install|start|stop|resta
 - **最小只读权限**：一键登录向 oneNat 请求 `scope: "api_key"`，仅签发只读 `onk-...` 密钥，无法在 oneNat 创建、修改或删除任何隧道。
 - **凭证自取隔离**：对 oneNat 远端资源默认采用 `self-fetch` 策略，提示词中仅给出实时入口与取凭证指引，不直接落盘明文密码。
 - **稳定 ID 绑定**：子智能体仅存储稳定 ID，派发前强刷解析实时地址。
-- **客户端完整性校验**：本地托管下载的 oneNat 客户端均经 SHA-256 `checksums.txt` 校验，托管配置以 `0600` 权限写入。
 
 ---
 
