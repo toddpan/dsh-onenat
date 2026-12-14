@@ -1,6 +1,6 @@
 {
   "name": "dsh-onenat",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "OneNat WorkBuddy @ —— 在 DSH 原生输入框用 @ 指定 ONENAT 子智能体与资源（子智能体管理 / 子智能调用 / 资源提示词注入）",
   "repository": {
     "type": "git",
@@ -19,6 +19,9 @@
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
+  "bin": {
+    "dsh-onenat-auth": "./lib/cli.js"
+  },
   "files": [
     "lib",
     "manifest",

@@ -30,6 +30,7 @@ import {
 } from './ssh-resources.js'
 import type { SubAgent } from './types.js'
 import { normalizeDshRefInput } from './store.js'
+import { endpointEntry } from './endpoint-entry.js'
 
 /** jobs 服务的最小结构面（避免编译期依赖 @deepseek-ai/dsh-jobs 的导出名） */
 interface JobHooksLike {
@@ -458,7 +459,7 @@ async function listResources(deps: ToolDeps, force: boolean): Promise<unknown> {
       name: e.appName || e.note || e.mappingId,
       kind: e.kind,
       online: e.online,
-      entry: e.kind === 'ssh' ? `ssh -p ${e.port} @${e.host}` : (e.baseUrl || `${e.proto}://${e.host}:${e.port ?? '?'}`),
+      entry: endpointEntry(e) ?? null,
       tunnel: e.tunnelName,
       skills: e.appSkills?.map((s) => s.name),
       mention: `@${e.appName || e.note || e.mappingId}`,

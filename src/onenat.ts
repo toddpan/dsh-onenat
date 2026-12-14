@@ -24,15 +24,21 @@ export function cleanBaseUrl(url: string): string {
   return url.replace(/\/+$/, '')
 }
 
-function parsePublicUrl(publicUrl: string | undefined): { proto: 'tcp' | 'http'; host: string; port?: number } | undefined {
+function parsePublicUrl(publicUrl: string | undefined): { proto: 'tcp' | 'http' | 'https'; host: string; port?: number; origin: string } | undefined {
   if (!publicUrl) return undefined
-  const m = /^(tcp|http):\/\/([^:/]+)(?::(\d+))?/.exec(publicUrl.trim())
-  if (!m) return undefined
-  return {
-    proto: m[1] === 'http' ? 'http' : 'tcp',
-    host: m[2],
-    port: m[3] ? Number(m[3]) : undefined,
-  }
+  try {
+    const url = new URL(publicUrl.trim())
+    if (!['tcp:', 'http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return undefined
+    const port = url.port ? Number(url.port) : undefined
+    // A TCP endpoint needs an allocated PUBLIC port; never substitute its local service port.
+    if ((port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) || (url.protocol === 'tcp:' && port === undefined)) return undefined
+    return {
+      proto: url.protocol.slice(0, -1) as 'tcp' | 'http' | 'https',
+      host: url.hostname,
+      port,
+      origin: `${url.protocol}//${url.host}`,
+    }
+  } catch { return undefined }
 }
 
 function looksLikeWebPort(local: string): boolean {
@@ -42,11 +48,11 @@ function looksLikeWebPort(local: string): boolean {
   return port >= WEB_PORT_MIN && port <= WEB_PORT_MAX
 }
 
-function classifyKind(app: OnenatApp | undefined, local: string, proto: 'tcp' | 'http'): ResolvedEndpoint['kind'] {
+function classifyKind(app: OnenatApp | undefined, local: string, proto: 'tcp' | 'http' | 'https'): ResolvedEndpoint['kind'] {
   const type = (app?.type || '').toLowerCase()
   if (type === 'ssh' || /:(\d+)$/.exec(local)?.[1] === '22') return 'ssh'
-  if (type === 'http-api' && app?.skills?.some((s) => /dsh/i.test(s.name))) return 'dsh'
-  if (type === 'http-api' || proto === 'http' || looksLikeWebPort(local)) return 'http'
+  if (type === 'dsh-web-service' || (type === 'http-api' && app?.skills?.some((s) => /dsh/i.test(s.name)))) return 'dsh'
+  if (type === 'http-api' || proto === 'http' || proto === 'https' || looksLikeWebPort(local)) return 'http'
   return 'tcp'
 }
 
@@ -176,7 +182,7 @@ export class OnenatDirectory {
     const parsed = parsePublicUrl(m.public_url)
     const app: OnenatApp | undefined = m.app
     const online = Boolean(t.online && parsed)
-    const kind = classifyKind(app, String(m.local ?? ''), m.proto === 'http' ? 'http' : 'tcp')
+    const kind = classifyKind(app, String(m.local ?? ''), parsed?.proto ?? m.proto)
     const rawAppName = app?.name || m.note || ''
     // 自动为同名或泛称资源（如 "SSH Server"、"DSH"）打上隧道环境前缀，确保全系统资源名唯一直观
     let uniqueName = rawAppName
@@ -195,7 +201,7 @@ export class OnenatDirectory {
       tunnelName: t.name,
       note: m.note,
       online,
-      proto: m.proto === 'http' ? 'http' : 'tcp',
+      proto: parsed?.proto ?? m.proto,
       host: parsed?.host || '',
       port: parsed?.port,
       local: String(m.local ?? ''),
@@ -209,13 +215,13 @@ export class OnenatDirectory {
       resolvedAt: at,
     }
     if (online && parsed) {
-      const portPart = `:${parsed.port ?? (ep.local ? Number(/:(\d+)$/.exec(ep.local)?.[1] ?? 80) : 80)}`
-      if (m.proto === 'http') {
-        ep.baseUrl = `http://${parsed.host}${parsed.port ? `:${parsed.port}` : ''}`
-      } else if (kind === 'dsh' || kind === 'http' || (app?.type === 'http-api') || looksLikeWebPort(ep.local)) {
-        // DSH 实体: dsh-web-service 约定 Base URL 含 /api/v1 路径（技能文件同口径）
-        ep.baseUrl = kind === 'dsh' ? `http://${parsed.host}${portPart}/api/v1` : `http://${parsed.host}${portPart}`
-      }
+      const webOrigin = parsed.proto === 'http' || parsed.proto === 'https'
+        ? parsed.origin
+        : kind === 'dsh' || kind === 'http'
+          ? `http://${parsed.host}:${parsed.port}`
+          : undefined
+      // DSH API prefix applies to domain-based HTTPS and TCP forwarding alike.
+      if (webOrigin) ep.baseUrl = kind === 'dsh' ? `${webOrigin}/api/v1` : webOrigin
     }
     return ep
   }

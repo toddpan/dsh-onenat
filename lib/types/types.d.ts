@@ -12,7 +12,7 @@
 /** /api/v1/resources 返回的原始映射（字段子集） */
 export interface OnenatMapping {
     id: string;
-    proto: 'tcp' | 'http';
+    proto: 'tcp' | 'http' | 'https';
     public_url?: string;
     local: string;
     note?: string;
@@ -49,7 +49,7 @@ export interface ResolvedEndpoint {
     tunnelName: string;
     note?: string;
     online: boolean;
-    proto: 'tcp' | 'http';
+    proto: 'tcp' | 'http' | 'https';
     host: string;
     port?: number;
     local: string;

@@ -51,8 +51,8 @@ export function normalizeDshRefInput(raw: unknown): DshRef | undefined {
 function defaultSettings(): oneNatSettings {
   return {
     onenat: {
-      baseUrl: 'https://onenat.sooncore.com',
-      apiKey: 'onk-2d483fbaf1dffe489223cd1fb34dc14c4f38c5fb',
+      baseUrl: 'https://natpass.yikaihui.com',
+      apiKey: '',
       autoRefreshMs: 60_000,
     },
     defaults: {

@@ -21,6 +21,7 @@ export const inject = ['slots']
 
 import React from 'react'
 import { createPortal } from 'react-dom'
+import { endpointEntry } from '../endpoint-entry.js'
 
 type ClientCtx = {
   slots: {
@@ -412,6 +413,10 @@ function useAsync<T>(fn: () => Promise<T>, deps: unknown[], initial: T) {
 const consoleApi = {
   settingsGet: () => api('/api/settings'),
   settingsSave: (patch: unknown) => api('/api/settings', { method: 'POST', body: patch }),
+  onenatConnectStart: (body: unknown) => api('/api/onenat/connect/start', { method: 'POST', body }),
+  onenatConnectPoll: () => api('/api/onenat/connect/poll', { method: 'POST', body: {} }),
+  onenatConnectCancel: () => api('/api/onenat/connect/cancel', { method: 'POST', body: {} }),
+  onenatLogout: () => api('/api/onenat/logout', { method: 'POST', body: {} }),
   agentsList: () => api('/api/agents'),
   agentsSave: (agent: unknown) => api('/api/agents', { method: 'POST', body: agent }),
   agentsDelete: (id: string) => api(`/api/agents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -1051,7 +1056,7 @@ function AgentEditor(props: { agent: any; endpoints: any[]; onClose: () => void;
               ...refOptions.map((ep: any) => ({
                 value: form.refKind === 'app' ? ep.appId : ep.mappingId,
                 label: `${ep.appName || ep.note || ep.mappingId} · ${String(ep.kind).toUpperCase()} · ${ep.online ? '在线' : '离线'}`,
-                title: ep.baseUrl || `${ep.proto}://${ep.host}:${ep.port || '?'}`,
+                title: endpointEntry(ep) || '离线或公网入口不可用',
               })),
             ],
           }),
@@ -1389,18 +1394,97 @@ function ConnectionCard(props: { settings: any; onSaved: () => void }) {
   const [busy, setBusy] = React.useState(false)
   const [open, setOpen] = React.useState(false)
   const [showKey, setShowKey] = React.useState(false)
+  const [showManual, setShowManual] = React.useState(false)
+  const [pendingAuth, setPendingAuth] = React.useState<{
+    baseUrl: string
+    userCode: string
+    verificationUriComplete: string
+    expiresAt: number
+    intervalSec: number
+  } | null>(null)
+  const [nowMs, setNowMs] = React.useState(Date.now())
   useAutoDismiss(message, () => setMessage(undefined))
-  // 未配置时自动展开，引导首次填写
+  // 未配置时自动展开，引导首次一键登录
   React.useEffect(() => {
     if (props.settings && Object.keys(props.settings).length && !(props.settings?.onenat?.baseUrl && props.settings?.onenat?.apiKey)) setOpen(true)
   }, [props.settings])
 
   React.useEffect(() => {
-    setBaseUrl(String(props.settings?.onenat?.baseUrl || ''))
+    setBaseUrl(String(props.settings?.onenat?.baseUrl || 'https://natpass.yikaihui.com'))
     setApiKey(String(props.settings?.onenat?.apiKey || ''))
     setReuse(props.settings?.defaults?.reuseSession !== false)
     setTimeoutMs(String(props.settings?.defaults?.timeoutMs || 900000))
   }, [props.settings])
+
+  // 倒计时 + 自动轮询等待浏览器确认
+  React.useEffect(() => {
+    if (!pendingAuth) return
+    let stopped = false
+    const tick = setInterval(() => setNowMs(Date.now()), 1000)
+    let pollTimer: any = null
+    const poll = () => {
+      if (stopped) return
+      consoleApi.onenatConnectPoll()
+        .then((res: any) => {
+          if (stopped) return
+          if (res?.status === 'connected') {
+            setPendingAuth(null)
+            setMessage({ kind: 'ok', text: `已通过一键授权连接 oneNat${res.owner ? `（账号：${res.owner}）` : ''}，资源目录已自动同步。` })
+            props.onSaved()
+            return
+          }
+          if (res?.status === 'denied' || res?.status === 'expired') {
+            setPendingAuth(null)
+            setMessage({ kind: 'err', text: String(res.error || '授权未完成，请重试') })
+            return
+          }
+          const sec = Math.max(2, Number(res?.session?.intervalSec || pendingAuth.intervalSec || 3))
+          pollTimer = setTimeout(poll, sec * 1000)
+        })
+        .catch(() => {
+          if (!stopped) pollTimer = setTimeout(poll, 3500)
+        })
+    }
+    pollTimer = setTimeout(poll, Math.max(2, pendingAuth.intervalSec || 3) * 1000)
+    return () => {
+      stopped = true
+      clearInterval(tick)
+      if (pollTimer) clearTimeout(pollTimer)
+    }
+  }, [pendingAuth])
+
+  const startQuickLogin = (): void => {
+    setBusy(true)
+    setMessage(undefined)
+    consoleApi
+      .onenatConnectStart({ baseUrl: baseUrl || 'https://natpass.yikaihui.com' })
+      .then((sess: any) => {
+        setPendingAuth(sess)
+        setNowMs(Date.now())
+        try { (globalThis as any).open?.(sess.verificationUriComplete, '_blank', 'noopener') } catch { /* ignore */ }
+      })
+      .catch((err: any) => setMessage({ kind: 'err', text: String(err?.message || err) }))
+      .finally(() => setBusy(false))
+  }
+
+  const cancelQuickLogin = (): void => {
+    setPendingAuth(null)
+    consoleApi.onenatConnectCancel().catch(() => {})
+  }
+
+  const logout = (): void => {
+    setBusy(true)
+    consoleApi
+      .onenatLogout()
+      .then(() => {
+        setApiKey('')
+        setPendingAuth(null)
+        setMessage({ kind: 'ok', text: '已退出 oneNat 登录。' })
+        props.onSaved()
+      })
+      .catch((err: any) => setMessage({ kind: 'err', text: String(err?.message || err) }))
+      .finally(() => setBusy(false))
+  }
 
   const save = (): void => {
     setBusy(true)
@@ -1417,13 +1501,21 @@ function ConnectionCard(props: { settings: any; onSaved: () => void }) {
       .finally(() => setBusy(false))
   }
 
+  const connected = Boolean(baseUrl && apiKey)
+  const maskedKey = apiKey ? (apiKey.length > 12 ? `${apiKey.slice(0, 8)}••••${apiKey.slice(-4)}` : `${apiKey.slice(0, 4)}••••`) : ''
+  const remainSec = pendingAuth ? Math.max(0, Math.ceil((pendingAuth.expiresAt - nowMs) / 1000)) : 0
+  const remainFmt = `${Math.floor(remainSec / 60)}:${String(remainSec % 60).padStart(2, '0')}`
+
   return React.createElement(
     'div',
     { className: 'onm-card' },
     React.createElement(
       'div',
       { className: 'onm-card-head' },
-      React.createElement('h3', { className: 'onm-card-title' }, 'ONENAT 连接与派发默认值'),
+      React.createElement('h3', { className: 'onm-card-title' }, 'ONENAT 账号连接与派发默认值'),
+      connected
+        ? React.createElement('span', { className: 'onm-badge ok' }, '已连接')
+        : React.createElement('span', { className: 'onm-badge warn' }, '未登录'),
       React.createElement('div', { className: 'onm-spacer' }),
       React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: () => setOpen(!open) }, open ? '收起' : '展开'),
     ),
@@ -1431,31 +1523,77 @@ function ConnectionCard(props: { settings: any; onSaved: () => void }) {
       ? React.createElement(
           'div',
           { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-          React.createElement('div', { className: 'onm-grid' },
-            React.createElement(Field, { label: 'ONENAT 服务地址', children: React.createElement(TextInput, { value: baseUrl, mono: true, onChange: setBaseUrl, placeholder: 'https://onenat.sooncore.com' }) }),
-            React.createElement(Field, {
-              label: 'ONENAT API Key',
-              children: React.createElement('div', { className: 'onm-row', style: { flexWrap: 'nowrap' } },
-                React.createElement('div', { style: { flex: '1 1 auto', minWidth: 0 } }, React.createElement(TextInput, { value: apiKey, mono: true, type: showKey ? 'text' : 'password', onChange: setApiKey, placeholder: 'onk-…', onEnter: save })),
-                React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: () => setShowKey(!showKey), title: showKey ? '隐藏' : '显示' }, showKey ? '隐藏' : '显示'),
-              ),
-            }),
-            React.createElement(Field, { label: '派发超时（秒）', hint: '远端子智能体单次任务的最长等待时间', children: React.createElement(TextInput, { value: String(Math.round((Number(timeoutMs) || 900000) / 1000)), inputMode: 'numeric', onChange: (v: string) => setTimeoutMs(String((Number(v.replace(/\D/g, '')) || 0) * 1000)), onEnter: save }) }),
-          ),
-          React.createElement(
-            'label',
-            { className: 'onm-row' },
-            React.createElement('input', { type: 'checkbox', checked: reuse, onChange: (e: any) => setReuse(e.target.checked) }),
-            React.createElement('span', null, '同一子智能体在本会话中复用远端会话（多轮续聊）'),
-          ),
+          // 一键设备码登录区块（免复制粘贴 onk-）
           React.createElement(
             'div',
-            { className: 'onm-row' },
-            React.createElement(Btn, { variant: 'primary', onClick: save, disabled: busy }, busy ? '保存中…' : '保存'),
+            { style: { padding: '10px 12px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-subtle, #d0d7de)', background: 'var(--dsw-alias-bg-subtle, rgba(77,107,254,0.05))', display: 'flex', flexDirection: 'column', gap: 8 } },
+            React.createElement('div', { className: 'onm-row', style: { alignItems: 'center', justifyContent: 'space-between' } },
+              React.createElement('div', null,
+                React.createElement('div', { style: { fontWeight: 600, fontSize: 13 } }, connected ? '已连接 oneNat（自动同步资源与凭证）' : '一键登录 oneNat（免复制 API Key）'),
+                React.createElement('div', { className: 'onm-muted', style: { marginTop: 2 } },
+                  connected
+                    ? `${baseUrl} · 密钥 ${maskedKey}`
+                    : '点击按钮生成 8 位授权码，在浏览器确认后自动签发只读 API 密钥并同步 DSH / Web / SSH 资源。'),
+              ),
+              React.createElement('div', { className: 'onm-row' },
+                !pendingAuth
+                  ? React.createElement(Btn, { variant: 'primary', size: 'sm', onClick: startQuickLogin, disabled: busy }, busy ? '请求中…' : (connected ? '⚡ 重新一键登录' : '⚡ 一键登录 oneNat'))
+                  : null,
+                connected
+                  ? React.createElement(Btn, { variant: 'ghost', size: 'sm', onClick: logout, disabled: busy }, '退出登录')
+                  : null,
+              ),
+            ),
+            pendingAuth
+              ? React.createElement(
+                  'div',
+                  { style: { padding: '12px', borderRadius: 8, border: '1px dashed var(--dsw-alias-border-focus, #4d6bfe)', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 8 } },
+                  React.createElement('div', { className: 'onm-muted' }, '请在打开的 oneNat 页面核对下方授权码并点击「确认授权连接」'),
+                  React.createElement('div', { style: { fontFamily: 'monospace', fontSize: 24, fontWeight: 700, letterSpacing: 3 } }, pendingAuth.userCode),
+                  React.createElement('div', { className: 'onm-row', style: { justifyContent: 'center' } },
+                    React.createElement('a', { className: 'onm-btn primary sm', href: pendingAuth.verificationUriComplete, target: '_blank', rel: 'noopener noreferrer', style: { textDecoration: 'none' } }, '↗ 打开 oneNat 确认页'),
+                    React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: () => { try { (globalThis as any).navigator?.clipboard?.writeText(pendingAuth.userCode); setMessage({ kind: 'ok', text: `已复制授权码 ${pendingAuth.userCode}` }) } catch { /* ignore */ } } }, '复制授权码'),
+                    React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: cancelQuickLogin }, '取消'),
+                  ),
+                  React.createElement('div', { className: 'onm-muted' }, `等待确认中… 剩余 ${remainFmt}`),
+                )
+              : null,
           ),
+          // 折叠手动配置与高级派发选项
+          React.createElement('div', { className: 'onm-row' },
+            React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: () => setShowManual(!showManual) }, showManual ? '▾ 收起手动配置与高级选项' : '▸ 手动填写服务地址 / API Key 与派发参数'),
+          ),
+          showManual
+            ? React.createElement(
+                'div',
+                { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+                React.createElement('div', { className: 'onm-grid' },
+                  React.createElement(Field, { label: 'ONENAT 服务地址', children: React.createElement(TextInput, { value: baseUrl, mono: true, onChange: setBaseUrl, placeholder: 'https://natpass.yikaihui.com' }) }),
+                  React.createElement(Field, {
+                    label: 'ONENAT API Key（手动兜底）',
+                    children: React.createElement('div', { className: 'onm-row', style: { flexWrap: 'nowrap' } },
+                      React.createElement('div', { style: { flex: '1 1 auto', minWidth: 0 } }, React.createElement(TextInput, { value: apiKey, mono: true, type: showKey ? 'text' : 'password', onChange: setApiKey, placeholder: 'onk-…', onEnter: save })),
+                      React.createElement(Btn, { size: 'sm', variant: 'ghost', onClick: () => setShowKey(!showKey), title: showKey ? '隐藏' : '显示' }, showKey ? '隐藏' : '显示'),
+                    ),
+                  }),
+                  React.createElement(Field, { label: '派发超时（秒）', hint: '远端子智能体单次任务的最长等待时间', children: React.createElement(TextInput, { value: String(Math.round((Number(timeoutMs) || 900000) / 1000)), inputMode: 'numeric', onChange: (v: string) => setTimeoutMs(String((Number(v.replace(/\D/g, '')) || 0) * 1000)), onEnter: save }) }),
+                ),
+                React.createElement(
+                  'label',
+                  { className: 'onm-row' },
+                  React.createElement('input', { type: 'checkbox', checked: reuse, onChange: (e: any) => setReuse(e.target.checked) }),
+                  React.createElement('span', null, '同一子智能体在本会话中复用远端会话（多轮续聊）'),
+                ),
+                React.createElement(
+                  'div',
+                  { className: 'onm-row' },
+                  React.createElement(Btn, { variant: 'primary', onClick: save, disabled: busy }, busy ? '保存中…' : '保存手动配置'),
+                ),
+              )
+            : null,
           message ? React.createElement(Banner, { kind: message.kind, text: message.text }) : null,
         )
-      : React.createElement('div', { className: 'onm-muted' }, 'ONENAT 资源面地址与派发默认值（超时、会话复用）。', baseUrl ? ` 当前：${baseUrl}` : ' 当前未配置。'),
+      : React.createElement('div', { className: 'onm-muted' }, connected ? `已连接 ${baseUrl}（密钥 ${maskedKey}）` : '尚未登录 oneNat —— 展开点击「⚡ 一键登录 oneNat」即可自动同步资源。'),
   )
 }
 
@@ -1736,10 +1874,11 @@ function ResourceCard() {
   const [copied, setCopied] = React.useState<string | undefined>(undefined)
   const q = query.trim().toLowerCase()
   const endpoints = q ? all.filter((ep) => [ep.appName, ep.note, ep.mappingId, ep.tunnelName, ep.kind].some((s) => String(s || '').toLowerCase().includes(q))) : all
-  const entryOf = (ep: any): string => ep.kind === 'ssh' ? `ssh -p ${ep.port} ${ep.host}` : ep.baseUrl || `${ep.proto}://${ep.host}:${ep.port || '?'}`
   const copyEntry = (ep: any): void => {
+    const entry = endpointEntry(ep)
+    if (!entry) return
     const key = ep.mappingId || ep.appId
-    copyText(entryOf(ep)).then(() => { setCopied(key); setTimeout(() => setCopied(undefined), 1500) })
+    copyText(entry).then(() => { setCopied(key); setTimeout(() => setCopied(undefined), 1500) })
   }
   return React.createElement(
     'div',
@@ -1777,8 +1916,8 @@ function ResourceCard() {
                 React.createElement(MetaRow, {
                   label: '入口',
                   children: React.createElement('span', null,
-                    React.createElement('span', { className: 'onm-mono' }, entryOf(ep)), ' ',
-                    React.createElement('button', { type: 'button', className: 'onm-linkbtn', onClick: () => copyEntry(ep) }, copied === (ep.mappingId || ep.appId) ? '已复制' : '复制'),
+                    React.createElement('span', { className: 'onm-mono' }, endpointEntry(ep) || (ep.online ? '解析中…' : '离线（公网入口未分配）')), ' ',
+                    React.createElement('button', { type: 'button', className: 'onm-linkbtn', disabled: !endpointEntry(ep), onClick: () => copyEntry(ep) }, copied === (ep.mappingId || ep.appId) ? '已复制' : '复制'),
                   ),
                 }),
                 React.createElement(MetaRow, { label: 'ID', children: React.createElement('span', { className: 'onm-mono' }, ep.mappingId || ep.appId) }),

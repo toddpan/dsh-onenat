@@ -24,6 +24,7 @@ export interface RouterDeps {
 }
 export declare class ManageRouter {
     private deps;
+    private pendingLogin;
     constructor(deps: RouterDeps);
     private sendJson;
     private parseBody;
