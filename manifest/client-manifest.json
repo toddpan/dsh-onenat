@@ -1,98 +1,98 @@
 {
   "repo": "toddpan/onenat",
-  "tag": "r2026.11.06",
-  "generatedAt": "2026-11-06T09:57:26.408Z",
+  "tag": "r2026.11.16",
+  "generatedAt": "2026-12-14T01:23:59.543Z",
   "platforms": {
     "darwin-arm64": {
       "file": "onenat-client_darwin_arm64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_darwin_arm64",
-      "sha256": "40d7e6f14744e2322685b7c38400f0a5908cb582444c0603dc82c0f2e92298a8",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_darwin_arm64",
+      "sha256": "da406dc51e878b77725d0ef8c371000a0c51c5f0926276ba62079ea89a665a87",
       "kind": "binary"
     },
     "darwin-amd64": {
       "file": "onenat-client_darwin_amd64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_darwin_amd64",
-      "sha256": "540d7ee9afb53e2c753bbbc3a23cf354cf9a2a5ca3a4c299336ddd8be52b9ec5",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_darwin_amd64",
+      "sha256": "42d0a7df10ae4a1bf6430d89f7716eb6f9e941652bd1d65ccb162d42d1369f74",
       "kind": "binary"
     },
     "linux-arm64": {
       "file": "onenat-client_linux_arm64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_arm64",
-      "sha256": "93a5fe9395ce45e262bc5cf397c12e76cd4ec3d3c8dce4440968124f583b12c7",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_arm64",
+      "sha256": "c260f273dbdf81c94fac36ef011699c55499902d6f0b2935d632654a730419a5",
       "kind": "binary"
     },
     "linux-amd64": {
       "file": "onenat-client_linux_amd64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_amd64",
-      "sha256": "9c660c6394a9bf6ace8eb5a16ce49680c66f079711534e02f13bffd95620e404",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_amd64",
+      "sha256": "a8f6df5eb06e5351f018abf574e691dda24735ea934576322b17b61f3f63a949",
       "kind": "binary"
     },
     "linux-arm": {
       "file": "onenat-client_linux_arm",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_arm",
-      "sha256": "212b2b129a38e45dc710364b966e9c68d2ff7afcf32ff8c293b577694aca0727",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_arm",
+      "sha256": "c722f1a06926c81bc92eec96fc9aed0387465b65863dee77877e1c5ecb225d68",
       "kind": "binary"
     },
     "windows-arm64": {
       "file": "onenat-client_windows_arm64.exe",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_windows_arm64.exe",
-      "sha256": "3c448cdca1792be00aa174f390142dbbd56db2506a3cef2d464d9e7b30527f5f",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_windows_arm64.exe",
+      "sha256": "03b9b4fa0dcbda7b36ee0ae34c968068eaf362f4dd33d162e927cbb5fed2fa87",
       "kind": "binary"
     },
     "windows-amd64": {
       "file": "onenat-client_windows_amd64.exe",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_windows_amd64.exe",
-      "sha256": "1bdfad4b6c25e1aed710443e9c3b28d67f0414a8bf85cbc469c2452a3afd379f",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_windows_amd64.exe",
+      "sha256": "8f364a56d92d7789e58c44bd575aad18c8f2d31d1d62e50852a14179153a35dd",
       "kind": "binary"
     }
   },
   "assets": [
     {
       "file": "onenat-client_darwin_arm64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_darwin_arm64",
-      "sha256": "40d7e6f14744e2322685b7c38400f0a5908cb582444c0603dc82c0f2e92298a8",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_darwin_arm64",
+      "sha256": "da406dc51e878b77725d0ef8c371000a0c51c5f0926276ba62079ea89a665a87",
       "kind": "binary",
       "platform": "darwin-arm64"
     },
     {
       "file": "onenat-client_darwin_amd64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_darwin_amd64",
-      "sha256": "540d7ee9afb53e2c753bbbc3a23cf354cf9a2a5ca3a4c299336ddd8be52b9ec5",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_darwin_amd64",
+      "sha256": "42d0a7df10ae4a1bf6430d89f7716eb6f9e941652bd1d65ccb162d42d1369f74",
       "kind": "binary",
       "platform": "darwin-amd64"
     },
     {
       "file": "onenat-client_linux_arm64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_arm64",
-      "sha256": "93a5fe9395ce45e262bc5cf397c12e76cd4ec3d3c8dce4440968124f583b12c7",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_arm64",
+      "sha256": "c260f273dbdf81c94fac36ef011699c55499902d6f0b2935d632654a730419a5",
       "kind": "binary",
       "platform": "linux-arm64"
     },
     {
       "file": "onenat-client_linux_amd64",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_amd64",
-      "sha256": "9c660c6394a9bf6ace8eb5a16ce49680c66f079711534e02f13bffd95620e404",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_amd64",
+      "sha256": "a8f6df5eb06e5351f018abf574e691dda24735ea934576322b17b61f3f63a949",
       "kind": "binary",
       "platform": "linux-amd64"
     },
     {
       "file": "onenat-client_linux_arm",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_linux_arm",
-      "sha256": "212b2b129a38e45dc710364b966e9c68d2ff7afcf32ff8c293b577694aca0727",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_linux_arm",
+      "sha256": "c722f1a06926c81bc92eec96fc9aed0387465b65863dee77877e1c5ecb225d68",
       "kind": "binary",
       "platform": "linux-arm"
     },
     {
       "file": "onenat-client_windows_arm64.exe",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_windows_arm64.exe",
-      "sha256": "3c448cdca1792be00aa174f390142dbbd56db2506a3cef2d464d9e7b30527f5f",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_windows_arm64.exe",
+      "sha256": "03b9b4fa0dcbda7b36ee0ae34c968068eaf362f4dd33d162e927cbb5fed2fa87",
       "kind": "binary",
       "platform": "windows-arm64"
     },
     {
       "file": "onenat-client_windows_amd64.exe",
-      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.06/onenat-client_windows_amd64.exe",
-      "sha256": "1bdfad4b6c25e1aed710443e9c3b28d67f0414a8bf85cbc469c2452a3afd379f",
+      "url": "https://github.com/toddpan/onenat/releases/download/r2026.11.16/onenat-client_windows_amd64.exe",
+      "sha256": "8f364a56d92d7789e58c44bd575aad18c8f2d31d1d62e50852a14179153a35dd",
       "kind": "binary",
       "platform": "windows-amd64"
     }
